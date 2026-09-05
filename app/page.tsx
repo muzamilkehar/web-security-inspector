@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -22,7 +22,9 @@ import {
   ArrowRightLeft,
   FileCode2,
   Terminal,
-  Globe
+  Globe,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { ScanResult, SecurityStatus } from '@/lib/scanner';
 
@@ -39,6 +41,8 @@ export default function SecurityPlatformApp() {
   const [activeSnippetTab, setActiveSnippetTab] = useState<Record<string, 'nginx' | 'apache' | 'nextjs'>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const historyScrollRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const saved = localStorage.getItem('audit_history_v3');
     if (saved) {
@@ -52,6 +56,13 @@ export default function SecurityPlatformApp() {
     const updated = [scan, ...history.filter((h) => h.domain !== scan.domain)].slice(0, 10);
     setHistory(updated);
     localStorage.setItem('audit_history_v3', JSON.stringify(updated));
+  };
+
+  const scrollHistory = (direction: 'left' | 'right') => {
+    if (historyScrollRef.current) {
+      const scrollAmount = direction === 'left' ? -220 : 220;
+      historyScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
   };
 
   const executeScan = async (targetUrl: string, isCompare = false) => {
@@ -300,24 +311,55 @@ export default function SecurityPlatformApp() {
           </div>
         )}
 
-        {/* Scan History */}
+        {/* Modern History Bar with Side Buttons and Hidden Native Scrollbar */}
         {history.length > 0 && !loading && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs text-slate-400">
-            <History className="w-4 h-4 shrink-0" />
-            <span className="shrink-0 font-medium">History:</span>
-            {history.map((h, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  setUrl(h.url);
-                  setResult(h);
-                }}
-                className="bg-slate-900 border border-slate-800 hover:border-slate-700 px-3 py-1 rounded-lg shrink-0 flex items-center gap-1.5"
-              >
-                <span>{h.domain}</span>
-                <span className="font-bold text-[10px] text-slate-400">({h.grade})</span>
-              </button>
-            ))}
+          <div className="relative flex items-center bg-slate-900/60 border border-slate-800/80 rounded-xl px-2 py-2">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 shrink-0 pl-1 pr-2">
+              <History className="w-4 h-4 text-indigo-400" />
+              <span className="font-semibold">History:</span>
+            </div>
+
+            {/* Left Scroll Button */}
+            <button
+              type="button"
+              onClick={() => scrollHistory('left')}
+              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition shrink-0 border border-slate-700/60 shadow-sm"
+              title="Scroll left"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            {/* Scrollable Container with Hidden Browser Scrollbar */}
+            <div
+              ref={historyScrollRef}
+              className="flex items-center gap-2 overflow-x-auto mx-2 scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {history.map((h, i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setUrl(h.url);
+                    setResult(h);
+                  }}
+                  className="bg-slate-900 border border-slate-800 hover:border-slate-600 px-3 py-1 rounded-lg shrink-0 flex items-center gap-1.5 transition text-xs hover:bg-slate-800/60"
+                >
+                  <span className="text-slate-200">{h.domain}</span>
+                  <span className="font-bold text-[10px] text-slate-400 bg-slate-950/60 px-1.5 py-0.5 rounded border border-slate-800">
+                    {h.grade}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Right Scroll Button */}
+            <button
+              type="button"
+              onClick={() => scrollHistory('right')}
+              className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition shrink-0 border border-slate-700/60 shadow-sm"
+              title="Scroll right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -448,7 +490,7 @@ export default function SecurityPlatformApp() {
 
             {/* 4-Column Architecture & Infrastructure Deck */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-             {/* Card 1: Hosting, ASN & Location (Full Details) */}
+              {/* Card 1: Hosting, ASN & Location (Full Details) */}
               <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col justify-between">
                 <div className="space-y-1">
                   <div className="text-slate-400 text-xs font-semibold flex items-center gap-1.5">
@@ -522,7 +564,7 @@ export default function SecurityPlatformApp() {
                   <div className="text-sm font-bold text-white">
                     {result.technologies.length > 0 ? `${result.technologies.length} Identifiers Found` : 'Obfuscated Stack'}
                   </div>
-                  
+
                   {/* Dynamic Tech Badges instead of single truncated text */}
                   <div className="flex flex-wrap gap-1 pt-0.5">
                     {result.technologies.length > 0 ? (
@@ -557,7 +599,6 @@ export default function SecurityPlatformApp() {
                   )}
                 </div>
               </div>
-              
 
               {/* Card 4: Perimeter & Ports */}
               <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl flex flex-col justify-between">
