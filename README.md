@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Web Security Inspector
 
-## Getting Started
+Enter a website address and get a graded security report. Each finding explains the risk, maps to OWASP and CWE references where relevant, and suggests a fix.
 
-First, run the development server:
+## What it checks
+
+| Area | Checks |
+| --- | --- |
+| **Headers** | Content-Security-Policy, HSTS, clickjacking protection, MIME sniffing, server version disclosure |
+| **TLS** | Certificate validity, issuer, expiry and protocol |
+| **DNS** | SPF and DMARC records |
+| **Exposed files** | `.git`, `.env` and `security.txt` |
+| **Cookies** | Session cookie attributes |
+| **Page content** | Mixed content and Subresource Integrity |
+| **Network** | A small set of common ports |
+
+It also identifies the site's technologies and hosting provider.
+
+## Features
+
+- Score out of 100 with a grade from A+ to F
+- Live progress while a scan runs
+- Side-by-side comparison of two domains
+- Scan history saved in the browser
+- PDF report export
+- Example fixes for Nginx, Apache and Next.js on some findings
+
+## Tech stack
+
+Next.js 16 · React 19 · TypeScript · Tailwind CSS · jsPDF
+
+## Getting started
 
 ```bash
+git clone https://github.com/muzamilkehar/web-security-inspector.git
+cd web-security-inspector
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). No environment variables are needed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`app/api/scan/route.ts` runs the scan on the server and streams progress to the page. The checks live in `lib/scanner.ts`, and technology detection is in `lib/fingerprint.ts`.
 
-## Learn More
+The scanner blocks local hostnames and common private IPv4 ranges. Hosting details come from [ip-api.com](https://ip-api.com).
 
-To learn more about Next.js, take a look at the following resources:
+## Responsible use
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Only scan websites you own or have permission to test. A scan connects to common ports and requests a few sensitive paths. Results are a starting point, not a replacement for a full security audit.
